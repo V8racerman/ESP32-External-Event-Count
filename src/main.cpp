@@ -14,9 +14,10 @@ void IRAM_ATTR pcnt_intr_handler(void *arg) {
 void setup() {
 
   pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, HIGH);
+  digitalWrite(LED_BUILTIN, LOW);
 
-  Serial.begin(9600);
+  Serial.begin(115200);
+  while(!Serial) { delay(100); }
   delay(1000);
 
   Serial.println("Begin ...");
@@ -27,13 +28,13 @@ void setup() {
     .ctrl_gpio_num = -1,          // No control pin needed
     .lctrl_mode = PCNT_MODE_KEEP,
     .hctrl_mode = PCNT_MODE_KEEP,
-    .pos_mode = PCNT_COUNT_DIS,   // Ignore /// Count up on rising edge
-    .neg_mode = PCNT_COUNT_INC,   // Count up /// Ignore falling edge
+    .pos_mode = PCNT_COUNT_INC,   // Count up on rising edge
+    .neg_mode = PCNT_COUNT_DIS,   // Ignore falling edge
     .counter_h_lim = THRESHOLD,
     .unit = PCNT_UNIT_0,
     .channel = PCNT_CHANNEL_0,
    };
-
+  pcnt_isr_service_install(ESP_INTR_FLAG_LEVEL6);
   pcnt_unit_config(&pcnt_config);
   pcnt_event_enable(PCNT_UNIT_0, PCNT_EVT_H_LIM);
   pcnt_isr_register(pcnt_intr_handler, NULL, 0, NULL);
@@ -52,5 +53,7 @@ void loop() {
   		pcnt_counter_pause(PCNT_UNIT_0);
   		pcnt_counter_clear(PCNT_UNIT_0);
   		// pcnt_counter_resume(PCNT_UNIT_0);
+      delay(500);
+      digitalWrite(LED_BUILTIN, !digitalRead(LED_BUILTIN)); 
 	}
 }
